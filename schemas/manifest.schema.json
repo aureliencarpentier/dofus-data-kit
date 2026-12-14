@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dofusdb-fetcher dataset manifest",
+  "type": "object",
+  "required": ["schema_version", "generator", "source", "game_version", "fetched_at", "collections"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generator": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "const": "dofusdb-fetcher" },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["name", "base_url"],
+      "properties": {
+        "name": { "const": "dofusdb" },
+        "base_url": { "type": "string", "format": "uri", "pattern": "^https?://" }
+      }
+    },
+    "game_version": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|[+-]00:00)$"
+    },
+    "pretty": { "type": "boolean", "default": false },
+    "collections": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "items": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "items.json" }, "endpoint": { "const": "/items" } } }] },
+        "item-sets": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "item-sets.json" }, "endpoint": { "const": "/item-sets" } } }] },
+        "item-types": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "item-types.json" }, "endpoint": { "const": "/item-types" } } }] },
+        "item-super-types": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "item-super-types.json" }, "endpoint": { "const": "/item-super-types" } } }] },
+        "characteristics": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "characteristics.json" }, "endpoint": { "const": "/characteristics" } } }] },
+        "effects": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "effects.json" }, "endpoint": { "const": "/effects" } } }] },
+        "breeds": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "breeds.json" }, "endpoint": { "const": "/breeds" } } }] },
+        "recipes": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "recipes.json" }, "endpoint": { "const": "/recipes" } } }] }
+      }
+    }
+  },
+  "$defs": {
+    "collection": {
+      "type": "object",
+      "required": ["file", "endpoint", "count", "size_bytes", "sha256", "filters"],
+      "properties": {
+        "file": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "count": { "type": "integer", "minimum": 0 },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "filters": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z_0-9]*(\\.[A-Za-z_][A-Za-z_0-9]*)*(\\[\\$(eq|ne|gt|gte|lt|lte)\\]|\\[\\$(in|nin)\\]\\[\\])?$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

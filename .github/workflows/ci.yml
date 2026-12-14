@@ -1,0 +1,52 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: windows-2022
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      RUST_BACKTRACE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --workspace --all-features
+      - run: cargo build --locked --workspace --release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Smoke-test native distributions
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          executable=dofusdb
+          if [[ "$RUNNER_OS" == Windows ]]; then executable=dofusdb.exe; fi
+          version="$(target/release/"$executable" --version | cut -d ' ' -f 2)"
+          python scripts/distribution.py platform --target "$TARGET" --binary "target/release/$executable"
+          python scripts/distribution.py npm-launcher
+          python scripts/smoke_distribution.py dist "$version"

@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "dofusdb-fetcher"
+version = "0.1.1"
+edition = "2024"
+rust-version = "1.89"
+description = "Download, verify and compare lossless DofusDB JSON exports"
+documentation = "https://docs.rs/dofusdb-fetcher/"
+license = "MIT"
+readme = "README.md"
+keywords = ["dofus", "dofusdb", "cli", "json"]
+categories = ["command-line-utilities", "api-bindings"]
+include = ["src/**", "tests/**", "examples/**", "schemas/**", "docs/**", "reports/api-validation/**", "Cargo.toml", "Cargo.lock", "README*.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md"]
+
+[[bin]]
+name = "dofusdb"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4.44", default-features = false, features = ["clock", "std"] }
+clap = { version = "4.6", features = ["derive"] }
+fastrand = "2.4"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
+ring = "0.17"
+rustls = { version = "0.23", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["raw_value", "arbitrary_precision"] }
+tempfile = "3.27"
+thiserror = "2.0"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+
+toml = { version = "1.0.7", default-features = false, features = ["std", "serde", "parse"] }
+
+[dev-dependencies]
+jsonschema = { version = "0.41", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

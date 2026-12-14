@@ -1,0 +1,10 @@
+/data/
+/target/
+/dist/
+/dofusdb-data/
+/dofusdb.toml
+node_modules/
+__pycache__/
+*.egg-info/
+.venv/
+.DS_Store

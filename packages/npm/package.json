@@ -1,0 +1,9 @@
+{
+  "name": "dofusdb-fetcher",
+  "description": "Download, verify and compare lossless DofusDB JSON exports",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "bin": { "dofusdb": "dofusdb.cjs" },
+  "files": ["dofusdb.cjs", "README.md", "LICENSE"],
+  "publishConfig": { "access": "public" }
+}

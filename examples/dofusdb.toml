@@ -1,0 +1,27 @@
+[api]
+base_url = "https://api.dofusdb.fr"
+timeout_seconds = 30
+max_retries = 5
+concurrency = 2
+delay_ms = 150
+
+[dataset]
+require_version = true
+collections = [
+    "items",
+    "item-sets",
+    "item-types",
+    "item-super-types",
+    "characteristics",
+    "effects",
+    "breeds",
+    "recipes",
+]
+
+# [dataset.filters.items]
+# "typeId[$in][]" = ["78"]
+# "level[$gte]" = ["190"]
+
+[output]
+directory = "./data"
+pretty = false

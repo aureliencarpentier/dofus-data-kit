@@ -1,0 +1,172 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag (vX.Y.Z)
+        required: true
+        type: string
+      github_release:
+        description: Publish a GitHub Release
+        type: boolean
+        default: false
+      npm:
+        description: Publish the npm packages
+        type: boolean
+        default: false
+      pypi:
+        description: Publish the Python wheels
+        type: boolean
+        default: false
+      cargo:
+        description: Publish to crates.io
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            manylinux: manylinux_2_35_x86_64
+          - runner: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+            manylinux: manylinux_2_35_aarch64
+          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - runner: windows-2022
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      RELEASE_TAG: ${{ inputs.tag }}
+      TARGET: ${{ matrix.target }}
+      MANYLINUX: ${{ matrix.manylinux }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/distribution.py check-tag "$RELEASE_TAG"
+      - run: rustup toolchain install stable --profile minimal --target "$TARGET"
+      - run: cargo test --locked --workspace --all-features --target "$TARGET"
+      - run: cargo build --locked --workspace --release --target "$TARGET"
+      - name: Build archives and packages
+        run: |
+          executable=dofusdb
+          if [[ "$RUNNER_OS" == Windows ]]; then executable=dofusdb.exe; fi
+          python scripts/distribution.py platform --target "$TARGET" --binary "target/$TARGET/release/$executable"
+          python scripts/distribution.py npm-launcher
+          if [[ -n "$MANYLINUX" ]]; then
+            python -m pip install 'auditwheel>=6,<7' 'patchelf>=0.15,<0.19'
+            mkdir wheelhouse
+            auditwheel repair --plat "$MANYLINUX" --wheel-dir wheelhouse dist/*.whl
+            rm dist/*.whl
+            mv wheelhouse/*.whl dist/
+          fi
+          python scripts/smoke_distribution.py dist "${RELEASE_TAG#v}"
+          if [[ "$TARGET" != "x86_64-unknown-linux-gnu" ]]; then
+            rm "dist/dofusdb-fetcher-${RELEASE_TAG#v}.tgz"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dofusdb-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  github:
+    needs: build
+    if: inputs.github_release
+    runs-on: ubuntu-latest
+    environment: github-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dofusdb-*
+          merge-multiple: true
+          path: dist
+      - env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create --verify-tag --generate-notes -- "$RELEASE_TAG" dist/*.tar.gz dist/*.zip dist/*.sha256
+
+  npm:
+    needs: build
+    if: inputs.npm
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dofusdb-*
+          merge-multiple: true
+          path: dist
+      - env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for artifact in dist/dofusdb-fetcher-*-*-*.tgz; do
+            npm publish --access public "$artifact"
+          done
+          npm publish --access public "dist/dofusdb-fetcher-${RELEASE_TAG#v}.tgz"
+
+  pypi:
+    needs: build
+    if: inputs.pypi
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dofusdb-*
+          merge-multiple: true
+          path: dist
+      - run: mkdir wheels && cp dist/*.whl wheels/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: wheels/
+
+  cargo:
+    needs: build
+    if: inputs.cargo
+    runs-on: ubuntu-latest
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
