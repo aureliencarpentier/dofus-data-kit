@@ -1,4 +1,6 @@
-# dofusdb-fetcher
+# dofus-data-kit
+
+![Dofus Data Kit banner with the Dofus Ocre](assets/dofus-data-kit-banner.png)
 
 A library and command-line tool that downloads complete JSON records from the community DofusDB API. Each export includes one file per collection and a versioned manifest with SHA-256 checksums. Use the same `dofusdb` executable in a shell, a data pipeline, or a project written in another language.
 
