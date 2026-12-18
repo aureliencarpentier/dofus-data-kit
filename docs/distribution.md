@@ -25,28 +25,28 @@ CA store.
   `shasum -a 256 -c FILE.sha256`. On Windows use
   `Get-FileHash FILE.zip -Algorithm SHA256` and compare it with the published
   digest. Extract and add the executable directory to PATH.
-- **Cargo**. Run `cargo install dofusdb-fetcher --locked`. The crate exports
-  the `dofusdb_fetcher` library and installs the `dofusdb` executable.
-- **npm**. On Node.js 18 or later, run `npm install --save-dev dofusdb-fetcher`
-  and `npx dofusdb --help`. Keep optional dependencies enabled. The main
+- **Cargo**. Run `cargo install dofus-data-kit --locked`. The crate exports
+  the `dofus_data_kit` library and installs the `dofusdk` executable.
+- **npm**. On Node.js 18 or later, run `npm install --save-dev dofus-data-kit`
+  and `npx dofusdk --help`. Keep optional dependencies enabled. The main
   package resolves the platform dependency installed by npm. Installation
   involves no custom downloads or Rust compilation.
-- **Python**. Run `uv add --dev dofusdb-fetcher` and `uv run dofusdb --help`,
-  or `pipx install dofusdb-fetcher`. Wheels install the native executable
+- **Python**. Run `uv add --dev dofus-data-kit` and `uv run dofusdk --help`,
+  or `pipx install dofus-data-kit`. Wheels install the native executable
   using the wheel scripts scheme and have no dependency on a Python ABI.
   The project distributes wheels for the supported targets.
 
 ## Build and smoke-test locally
 
 Use stable Rust, Python 3.11 or later, and npm. Set `TARGET` to the host Rust
-target above. In the following Bash commands, use `dofusdb.exe` on Windows
+target above. In the following Bash commands, use `dofusdk.exe` on Windows
 and set `MACOSX_DEPLOYMENT_TARGET=11.0` for a macOS release build.
 
 ```sh
 cargo build --locked --release
-python3 scripts/distribution.py platform --target "$TARGET" --binary target/release/dofusdb
+python3 scripts/distribution.py platform --target "$TARGET" --binary target/release/dofusdk
 python3 scripts/distribution.py npm-launcher
-python3 scripts/smoke_distribution.py dist 0.1.1
+python3 scripts/smoke_distribution.py dist 1.0.0
 ```
 
 The packaging script reads the release version from `Cargo.toml`. It
@@ -61,7 +61,7 @@ for each host and version when running smoke tests.
 1. Confirm the repository URL, ownership and permission scope for the DofusDB
    integration. Add the repository URL to Cargo and registry metadata once
    the final GitHub location is available.
-2. Check the names `dofusdb-fetcher` on crates.io, npm and PyPI, and
+2. Check the names `dofus-data-kit` on crates.io, npm and PyPI, and
    the npm platform names listed by `scripts/distribution.py`. Use the
    registry APIs or `cargo search`, `npm view` and the PyPI project page.
    Registry availability could not be established from the development

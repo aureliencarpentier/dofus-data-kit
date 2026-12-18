@@ -11,7 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use dofusdb_fetcher::{
+use dofus_data_kit::{
     ApiOptions, COLLECTIONS, Client, Event, Selection,
     collections::{collection, parse_filters},
     export::{self, Dataset},
@@ -32,7 +32,7 @@ fn client(server: &Server) -> Client {
 }
 
 fn run(work: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_dofusdb"))
+    Command::new(env!("CARGO_BIN_EXE_dofusdk"))
         .current_dir(work)
         .env("NO_COLOR", "1")
         .args(args)
@@ -418,7 +418,12 @@ fn cli_workflow_and_exit_codes() {
         ],
     );
     let manifest = parsed(&fetched, 0);
-    assert_eq!(manifest["collections"].as_object().unwrap().len(), 8);
+    assert_eq!(
+        manifest["collections"].as_object().unwrap().len(),
+        COLLECTIONS.len()
+    );
+    let schema = serde_json::from_str(include_str!("../schemas/manifest.schema.json")).unwrap();
+    jsonschema::validate(&schema, &manifest).unwrap();
     assert!(!fetched.stderr.is_empty());
     assert!(fetched.stderr.starts_with(b"Game version"));
     let dest = work.join("my dataset");
@@ -783,7 +788,7 @@ async fn changing_version_preserves_the_previous_export() {
     let error = export::fetch(&client, dest, &dataset("items", true))
         .await
         .unwrap_err();
-    assert!(error.to_string().contains("version changed"));
+    assert!(error.to_string().contains("version changed"), "{error}");
     assert_eq!(fs::read(dest.join("manifest.json")).unwrap(), old);
     assert!(export::validate(dest).is_ok());
     assert!(!fs::read_dir(dest).unwrap().any(|entry| {
@@ -845,7 +850,7 @@ fn interrupt_cancels_staging_and_other_writers_cannot_enter() {
     parsed(&run(work, &args), 0);
     let original = fs::read(work.join("manifest.json")).unwrap();
     delay.store(600, Ordering::Relaxed);
-    let child = Command::new(env!("CARGO_BIN_EXE_dofusdb"))
+    let child = Command::new(env!("CARGO_BIN_EXE_dofusdk"))
         .current_dir(work)
         .args(args)
         .stdout(std::process::Stdio::piped())

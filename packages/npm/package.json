@@ -1,9 +1,10 @@
 {
-  "name": "dofusdb-fetcher",
+  "name": "dofus-data-kit",
   "description": "Download, verify and compare lossless DofusDB JSON exports",
+  "repository": { "type": "git", "url": "git+https://github.com/aureliencarpentier/dofus-data-kit.git" },
   "license": "MIT",
   "engines": { "node": ">=18" },
-  "bin": { "dofusdb": "dofusdb.cjs" },
-  "files": ["dofusdb.cjs", "README.md", "LICENSE"],
+  "bin": { "dofusdk": "dofusdk.cjs" },
+  "files": ["dofusdk.cjs", "README.md", "LICENSE"],
   "publishConfig": { "access": "public" }
 }

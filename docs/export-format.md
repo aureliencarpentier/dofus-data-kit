@@ -38,14 +38,16 @@ collection coverage.
 ```
 
 The repository publishes a [JSON Schema](../schemas/manifest.schema.json).
-Run `dofusdb validate` for cross-file checks that need the filesystem,
+Run `dofusdk validate` for cross-file checks that need the filesystem,
 including integrity, record counts and identifiers. Rust also enforces URL
 host presence and excludes credentials, query strings and fragments. It
 rejects whitespace-only versions, checks integer ranges for the platform,
 and restricts scalar filter keys to one value per key. To carry an export
 between machines, copy the manifest and collection files.
 
-The producer writes its Cargo package version as the generator version. The game version is an API string, or
+Schema 1 uses the historical `dofusdb-fetcher` generator identifier for
+compatibility with existing consumers. The producer writes its Cargo package
+version as the generator version. The game version is an API string, or
 null if the fetcher could not establish it. The independently versioned
 `schema_version` describes the export contract. Schema 1 readers can ignore
 additional metadata fields and reject unsupported schema versions. Unknown

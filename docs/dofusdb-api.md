@@ -8,8 +8,9 @@ additional permissions. [DofusDB organization](https://github.com/DofusDB) ·
 
 ## Working contract
 
-The endpoint and identifier choices below were confirmed against
-production for game version 3.8.4.8.
+The original eight collections were checked against production for game
+version 3.8.4.8. The spell endpoints were checked separately with sample
+requests.
 
 | Endpoint | Expected response | Sort/identifier |
 | --- | --- | --- |
@@ -21,6 +22,9 @@ production for game version 3.8.4.8.
 | `/characteristics` | Feathers-style collection response | `id` |
 | `/effects` | Feathers-style collection response | `id` |
 | `/breeds` | Feathers-style collection response | `id` |
+| `/spells` | Feathers-style collection response | `id` |
+| `/spell-levels` | Feathers-style collection response | `id` |
+| `/spell-variants` | Feathers-style collection response | `id` |
 | `/recipes` | Feathers-style collection response | `resultId` |
 
 Production probes observed a Feathers envelope with `total`, `limit`, `skip` and `data`, a page ceiling of 50, and bracket
@@ -39,6 +43,16 @@ stable ascending identifiers during the acquisition and unique integer
 and recipe ingredient references are present. Some source references were
 absent from their target collections. The fetcher retains those values for
 consumers to interpret.
+
+### Class spells
+
+`breeds.breedSpellsId` references `spells.id`. A spell's `spellLevels`
+references `spell-levels.id`, and each rank points back to its spell with
+`spellId`. Rank records include AP cost, range, minimum character level,
+effects and casting rules. Variant records link `breedId` to `breeds.id`
+and `spellIds` to `spells.id`. The `spells` and `spell-levels` collections
+cover the API's general spell catalog. Use the class and variant references
+to select the spells for a given class.
 
 The opt-in smoke test reads a version, one page from each collection and a
 few consecutive filtered pages. It checks returned values against equality,

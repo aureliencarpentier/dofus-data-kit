@@ -1,7 +1,7 @@
 //! Run with cargo run --example export -- ./data
 use std::path::PathBuf;
 
-use dofusdb_fetcher::{ApiOptions, Client, Selection, export};
+use dofus_data_kit::{ApiOptions, Client, Selection, export};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

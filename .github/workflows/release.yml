@@ -58,7 +58,7 @@ jobs:
       TARGET: ${{ matrix.target }}
       MANYLINUX: ${{ matrix.manylinux }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
@@ -74,8 +74,8 @@ jobs:
       - run: cargo build --locked --workspace --release --target "$TARGET"
       - name: Build archives and packages
         run: |
-          executable=dofusdb
-          if [[ "$RUNNER_OS" == Windows ]]; then executable=dofusdb.exe; fi
+          executable=dofusdk
+          if [[ "$RUNNER_OS" == Windows ]]; then executable=dofusdk.exe; fi
           python scripts/distribution.py platform --target "$TARGET" --binary "target/$TARGET/release/$executable"
           python scripts/distribution.py npm-launcher
           if [[ -n "$MANYLINUX" ]]; then
@@ -87,11 +87,11 @@ jobs:
           fi
           python scripts/smoke_distribution.py dist "${RELEASE_TAG#v}"
           if [[ "$TARGET" != "x86_64-unknown-linux-gnu" ]]; then
-            rm "dist/dofusdb-fetcher-${RELEASE_TAG#v}.tgz"
+            rm "dist/dofus-data-kit-${RELEASE_TAG#v}.tgz"
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: dofusdb-${{ matrix.target }}
+          name: dofus-data-kit-${{ matrix.target }}
           path: dist/
           if-no-files-found: error
 
@@ -105,7 +105,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: dofusdb-*
+          pattern: dofus-data-kit-*
           merge-multiple: true
           path: dist
       - env:
@@ -126,17 +126,17 @@ jobs:
           registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@v4
         with:
-          pattern: dofusdb-*
+          pattern: dofus-data-kit-*
           merge-multiple: true
           path: dist
       - env:
           RELEASE_TAG: ${{ inputs.tag }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          for artifact in dist/dofusdb-fetcher-*-*-*.tgz; do
+          for artifact in dist/dofus-data-kit-*-*-*.tgz; do
             npm publish --access public "$artifact"
           done
-          npm publish --access public "dist/dofusdb-fetcher-${RELEASE_TAG#v}.tgz"
+          npm publish --access public "dist/dofus-data-kit-${RELEASE_TAG#v}.tgz"
 
   pypi:
     needs: build
@@ -149,7 +149,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: dofusdb-*
+          pattern: dofus-data-kit-*
           merge-multiple: true
           path: dist
       - run: mkdir wheels && cp dist/*.whl wheels/
@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: crates-io
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false

@@ -262,8 +262,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "dofusdb-fetcher"
-version = "0.1.1"
+name = "dofus-data-kit"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "clap",

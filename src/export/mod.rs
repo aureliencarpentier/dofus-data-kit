@@ -231,7 +231,7 @@ async fn update_locked(
     let desired = dataset
         .or_else(|| previous.as_ref().map(Dataset::from_manifest))
         .ok_or_else(|| {
-            invalid("no local manifest or collection selection; run 'dofusdb fetch' first or configure the dataset")
+            invalid("no local manifest or collection selection; run 'dofusdk fetch' first or configure the dataset")
         })?;
     desired.validate()?;
     check_coverage(previous.as_ref(), &desired, options)?;
@@ -597,7 +597,7 @@ mod tests {
             pretty: true,
         };
         let manifest = fetch(&client, work.path(), &dataset).await.unwrap();
-        assert_eq!(manifest.collections.len(), 8);
+        assert_eq!(manifest.collections.len(), COLLECTIONS.len());
         assert!(manifest.collections.values().all(|entry| entry.count == 2));
         let items = work.path().join("items.json");
         assert!(

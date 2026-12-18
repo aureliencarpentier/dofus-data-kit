@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use dofusdb_fetcher::Filters;
+use dofus_data_kit::Filters;
 use serde::Deserialize;
 use toml::Spanned;
 
@@ -27,7 +27,7 @@ pub struct Api {
 }
 
 impl Api {
-    pub fn apply(&self, mut options: dofusdb_fetcher::ApiOptions) -> dofusdb_fetcher::ApiOptions {
+    pub fn apply(&self, mut options: dofus_data_kit::ApiOptions) -> dofus_data_kit::ApiOptions {
         use std::time::Duration;
         options.base_url = self.base_url.clone().unwrap_or(options.base_url);
         options.timeout = self
@@ -84,7 +84,7 @@ pub fn load(explicit: Option<&Path>) -> Result<Config, String> {
 }
 
 fn verify(config: &Config, input: &str) -> Result<(), String> {
-    use dofusdb_fetcher::collections::{collection, validate_filters};
+    use dofus_data_kit::collections::{collection, validate_filters};
     if let Some(names) = &config.dataset.collections {
         if names.is_empty() {
             return Err("dataset.collections must select at least one collection".into());
@@ -150,7 +150,7 @@ fn verify(config: &Config, input: &str) -> Result<(), String> {
     }
     config
         .api
-        .apply(dofusdb_fetcher::ApiOptions::default())
+        .apply(dofus_data_kit::ApiOptions::default())
         .validate()
         .map_err(|error| error.to_string())
 }

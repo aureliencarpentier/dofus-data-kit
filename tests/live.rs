@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use dofusdb_fetcher::{ApiOptions, COLLECTIONS, Client, Error, collections::parse_filters};
+use dofus_data_kit::{ApiOptions, COLLECTIONS, Client, Error, collections::parse_filters};
 use serde::Deserialize;
 
 /// Read a few pages without writing to disk. Run only with production authorization.

@@ -26,6 +26,8 @@ use crate::{
 pub const SCHEMA_VERSION: u32 = 1;
 /// Filename of the root export manifest.
 pub const MANIFEST_FILE: &str = "manifest.json";
+// Schema 1 consumers such as Brisouf match this identifier exactly.
+const GENERATOR_NAME: &str = "dofusdb-fetcher";
 
 /// Provenance, coverage and checksums for a published dataset.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -76,7 +78,7 @@ impl Manifest {
         Self {
             schema_version: SCHEMA_VERSION,
             generator: Generator {
-                name: env!("CARGO_PKG_NAME").into(),
+                name: GENERATOR_NAME.into(),
                 version: env!("CARGO_PKG_VERSION").into(),
             },
             source: Source {
@@ -149,7 +151,7 @@ fn validate_metadata(manifest: &Manifest) -> Result<()> {
             && url.query().is_none()
             && url.fragment().is_none()
     });
-    if manifest.generator.name != env!("CARGO_PKG_NAME")
+    if manifest.generator.name != GENERATOR_NAME
         || version.is_empty()
         || manifest.source.name != "dofusdb"
         || !valid_source

@@ -7,23 +7,50 @@ use std::{
     io::{self, IsTerminal, Write},
     path::PathBuf,
     process::ExitCode,
-    sync::Mutex,
+    sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, error::ErrorKind};
-use dofusdb_fetcher::{
+use dofus_data_kit::{
     ApiOptions, COLLECTIONS, Client, Event, Selection,
     collections::{collection, parse_filters},
     export::{self, AcquisitionOptions, CheckStatus, Dataset, Manifest},
 };
 use serde::Serialize;
 
+static FETCH_HELP: LazyLock<String> = LazyLock::new(|| {
+    let collections: String = COLLECTIONS
+        .iter()
+        .map(|entry| format!("  {:<18} {}\n", entry.name, entry.description))
+        .collect();
+    format!(
+        r#"Choose collections by name, use --all, or set dataset.collections in TOML.
+Each export contains one JSON file per collection and a manifest.json file.
+
+Available collections:
+{collections}
+Examples:
+  dofusdk fetch items effects --out ./export
+  dofusdk fetch items --filter 'level[$gte]=190' --out ./high-level-items
+  dofusdk fetch --all --require-version --out ./full-export"#
+    )
+});
+
 #[derive(Debug, Parser)]
 #[command(
-    name = "dofusdb",
+    name = "dofusdk",
     version,
-    about = "Download, verify and compare lossless DofusDB exports"
+    about = "Export DofusDB game data to JSON and keep it up to date.",
+    long_about = "Download complete records from DofusDB, with one JSON file per collection \
+                  and a manifest that records the game version, filters and file checksums.",
+    after_help = "Examples:
+  dofusdk list
+  dofusdk fetch items effects --out ./export
+  dofusdk validate ./export
+  dofusdk update --out ./export
+
+Run 'dofusdk <command> --help' for command-specific options."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -32,50 +59,66 @@ struct Cli {
         long,
         global = true,
         value_name = "FILE",
-        help = "TOML config (default: ./dofusdb.toml if present)"
+        help_heading = "Dataset options",
+        help = "Read settings from FILE (default: ./dofusdb.toml, if present)"
     )]
     config: Option<PathBuf>,
     #[arg(
         long,
         global = true,
         value_name = "DIR",
-        help = "Dataset directory (default: ./dofusdb-data)"
+        help_heading = "Dataset options",
+        help = "Set the export directory (default: ./dofusdb-data)"
     )]
     out: Option<PathBuf>,
     #[arg(
         long,
         global = true,
         value_name = "URL",
-        help = "API base URL (default: https://api.dofusdb.fr)"
+        help_heading = "HTTP options (online commands)",
+        help = "Set the API URL (default: https://api.dofusdb.fr)"
     )]
     base_url: Option<String>,
-    #[arg(long, global = true, value_name = "SECONDS", value_parser = clap::value_parser!(u64).range(1..=86400), help = "HTTP request timeout (default: 30, range: 1–86400)")]
+    #[arg(long, global = true, value_name = "SECONDS", value_parser = clap::value_parser!(u64).range(1..=86400), help_heading = "HTTP options (online commands)", help = "Set the timeout per request (default: 30 seconds)")]
     timeout: Option<u64>,
-    #[arg(long, global = true, value_name = "COUNT", value_parser = clap::value_parser!(u32).range(0..=20), help = "Retries per request (default: 5, max: 20)")]
+    #[arg(long, global = true, value_name = "COUNT", value_parser = clap::value_parser!(u32).range(0..=20), help_heading = "HTTP options (online commands)", help = "Set the retry limit per request (default: 5, maximum: 20)")]
     retries: Option<u32>,
     #[arg(
         long,
         global = true,
         value_name = "COUNT",
-        help = "Maximum concurrent requests (default: 2, range: 1–64)"
+        help_heading = "HTTP options (online commands)",
+        help = "Limit concurrent requests (default: 2, range: 1–64)"
     )]
     concurrency: Option<usize>,
-    #[arg(long, global = true, value_name = "MS", value_parser = clap::value_parser!(u64).range(0..=86400000), help = "Minimum interval between request starts (default: 150 ms, max: 86400000)")]
+    #[arg(long, global = true, value_name = "MS", value_parser = clap::value_parser!(u64).range(0..=86400000), help_heading = "HTTP options (online commands)", help = "Space out request starts (default: 150 ms)")]
     delay: Option<u64>,
-    #[arg(long, global = true, help = "Write JSON to stdout")]
+    #[arg(
+        long,
+        global = true,
+        help_heading = "Output options",
+        help = "Write the result or error as JSON to stdout"
+    )]
     json: bool,
     #[arg(
         long,
         global = true,
         conflicts_with = "verbose",
-        help = "Hide progress and warnings"
+        help_heading = "Output options",
+        help = "Hide progress messages and warnings"
     )]
     quiet: bool,
-    #[arg(long, global = true, help = "Log every page and retry to stderr")]
+    #[arg(
+        long,
+        global = true,
+        help_heading = "Output options",
+        help = "Log every page and retry to stderr"
+    )]
     verbose: bool,
     #[arg(
         long,
         global = true,
+        help_heading = "Output options",
         help = "Disable colored diagnostics (also honors NO_COLOR)"
     )]
     no_color: bool,
@@ -83,51 +126,102 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Show the game version reported by the API
+    /// Show the game version reported by DofusDB
+    #[command(after_help = "Use 'dofusdk --version' for the installed CLI version.")]
     Version,
-    /// List supported collections
+    /// List the collection names accepted by fetch and update
+    #[command(after_help = "Example: dofusdk list --json")]
     List,
-    /// Download a new dataset
+    /// Download collections and write a dataset
+    #[command(after_help = FETCH_HELP.as_str())]
     Fetch {
         #[command(flatten)]
         select: Select,
     },
-    /// Compare local and remote game versions without downloading collections
+    /// Check whether the local export and DofusDB report the same game version
+    #[command(
+        after_help = "Reads the local manifest and queries the API for the game version.
+Use 'validate' to check the files in an export.
+
+Exit codes:
+   0  Game versions match
+  10  Game versions differ
+  11  Local manifest is missing
+  12  Game versions could not be compared
+
+Example: dofusdk check --out ./export --json"
+    )]
     Check,
-    /// Refresh an existing dataset when necessary
+    /// Refresh an export when its version, settings or local files change
+    #[command(
+        after_help = "Reuses the selection and filters in the local manifest unless you override
+them with command-line options or TOML settings. Use --force to download again
+even when the game version matches.
+
+Examples:
+  dofusdk update --out ./export
+  dofusdk update --out ./export --force"
+    )]
     Update {
         #[command(flatten)]
         select: Select,
         #[arg(long, help = "Download even when the game version is unchanged")]
         force: bool,
     },
-    /// Verify a dataset offline
-    Validate { directory: Option<PathBuf> },
-    /// Compare two datasets offline
+    /// Verify an export's files, checksums and record identifiers offline
+    #[command(after_help = "Example: dofusdk validate ./export")]
+    Validate {
+        #[arg(
+            value_name = "DIR",
+            help = "Export to verify (defaults to the --out or TOML directory)"
+        )]
+        directory: Option<PathBuf>,
+    },
+    /// Compare two local exports and report added, removed and modified records
+    #[command(
+        after_help = "Exit status 0 means the comparison completed, even when it found changes.
+
+Example: dofusdk diff ./previous ./export --detailed --json"
+    )]
     Diff {
+        #[arg(value_name = "OLD", help = "Directory containing the baseline export")]
         old: PathBuf,
+        #[arg(
+            value_name = "NEW",
+            help = "Directory containing the export to compare"
+        )]
         new: PathBuf,
-        #[arg(long, help = "Include the changed record identifiers")]
+        #[arg(
+            long,
+            help = "Include identifiers of added, removed and modified records"
+        )]
         detailed: bool,
     },
 }
 
 #[derive(Debug, Args)]
 struct Select {
-    #[arg(value_name = "COLLECTION", conflicts_with = "all")]
+    #[arg(
+        value_name = "COLLECTION",
+        conflicts_with = "all",
+        help = "Collection name from 'dofusdk list'"
+    )]
     collections: Vec<String>,
     #[arg(
         long,
-        help = "Allow removal of collections or changes to filtered coverage"
+        help = "Allow removing collections or switching to a different nonempty filter set"
     )]
     replace: bool,
     #[arg(
         long,
         conflicts_with = "no_require_version",
-        help = "Require a known, unchanged game version"
+        help = "Require matching game version reads before and after the download"
     )]
     require_version: bool,
-    #[arg(long, help = "Allow unknown initial game version (overrides TOML)")]
+    #[arg(
+        long,
+        help = "Allow an unknown game version at the start (overrides TOML)"
+    )]
     no_require_version: bool,
 
     #[arg(
@@ -139,7 +233,7 @@ struct Select {
     #[arg(
         long = "filter",
         value_name = "KEY=VALUE",
-        help = "Apply a filter to a single selected collection (repeatable)"
+        help = "Apply a repeatable filter to one selected collection"
     )]
     filter: Vec<String>,
     #[arg(
@@ -235,8 +329,8 @@ struct Failure {
     message: String,
 }
 
-impl From<dofusdb_fetcher::Error> for Failure {
-    fn from(error: dofusdb_fetcher::Error) -> Self {
+impl From<dofus_data_kit::Error> for Failure {
+    fn from(error: dofus_data_kit::Error) -> Self {
         Self {
             code: 1,
             kind: error.kind(),
@@ -285,7 +379,12 @@ async fn run(args: &Cli) -> Result<u8, Failure> {
         }
         Command::Fetch { select } => {
             let dataset = selection(select, &config, None)?.ok_or_else(|| {
-                usage("select a collection, use --all, or set dataset.collections in dofusdb.toml")
+                let names: Vec<_> = COLLECTIONS.iter().map(|entry| entry.name).collect();
+                usage(format!(
+                    "select a collection, use --all, or set dataset.collections in TOML\n\
+                     Available collections: {}",
+                    names.join(", ")
+                ))
             })?;
             let manifest = export::fetch_with_options(
                 &make_client(args, &config, None)?,
@@ -492,7 +591,7 @@ fn make_client(
 ) -> Result<Client, Failure> {
     let defaults = ApiOptions {
         base_url: local.map_or_else(
-            || dofusdb_fetcher::client::DEFAULT_BASE_URL.into(),
+            || dofus_data_kit::client::DEFAULT_BASE_URL.into(),
             |manifest| manifest.source.base_url.clone(),
         ),
         ..ApiOptions::default()
@@ -594,7 +693,7 @@ fn summary(manifest: &Manifest, directory: &std::path::Path, start: Instant) {
     );
 }
 
-fn coverage_text(filters: Option<dofusdb_fetcher::Filters>) -> String {
+fn coverage_text(filters: Option<dofus_data_kit::Filters>) -> String {
     match filters {
         None => "absent".into(),
         Some(filters) if filters.is_empty() => "unfiltered".into(),

@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 def smoke(command, version, cwd):
-    assert subprocess.check_output([*command, "--version"], cwd=cwd, text=True).strip() == f"dofusdb {version}"
+    assert subprocess.check_output([*command, "--version"], cwd=cwd, text=True).strip() == f"dofusdk {version}"
     result = subprocess.run([*command, "list", "--json"], cwd=cwd, capture_output=True, check=True, text=True)
     assert any(entry["name"] == "items" for entry in json.loads(result.stdout))
     assert not result.stderr, result.stderr
@@ -50,21 +50,21 @@ def main():
     parser.add_argument("version")
     args = parser.parse_args()
     files = args.dist.resolve()
-    platform_package, = files.glob("dofusdb-fetcher-*-*-*.tgz")
-    launcher_package, = files.glob(f"dofusdb-fetcher-{args.version}.tgz")
+    platform_package, = files.glob("dofus-data-kit-*-*-*.tgz")
+    launcher_package, = files.glob(f"dofus-data-kit-{args.version}.tgz")
     wheel, = files.glob("*.whl")
     windows = os.name == "nt"
     npm = shutil.which("npm.cmd" if windows else "npm")
-    with tempfile.TemporaryDirectory(prefix="dofusdb packages ") as work:
+    with tempfile.TemporaryDirectory(prefix="dofusdk packages ") as work:
         folder = Path(work)
-        executable = "dofusdb.exe" if windows else "dofusdb"
+        executable = "dofusdk.exe" if windows else "dofusdk"
         smoke([native_artifact(files, folder, executable)], args.version, folder)
         (folder / "package.json").write_text('{"name":"smoke","version":"0.0.0","private":true}', encoding="utf-8")
         subprocess.run(
             [npm, "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", platform_package, launcher_package],
             cwd=folder, check=True,
         )
-        launcher = folder / "node_modules" / ".bin" / ("dofusdb.cmd" if windows else "dofusdb")
+        launcher = folder / "node_modules" / ".bin" / ("dofusdk.cmd" if windows else "dofusdk")
         smoke([launcher], args.version, folder)
 
         venv = folder / "python"

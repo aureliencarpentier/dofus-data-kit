@@ -16,8 +16,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "dofusdb-fetcher"
-VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+PACKAGE = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+NAME = PACKAGE["name"]
+VERSION = PACKAGE["version"]
 TARGETS = {
     "aarch64-apple-darwin": ("darwin", "arm64", "macosx_11_0_arm64"),
     "x86_64-apple-darwin": ("darwin", "x64", "macosx_11_0_x86_64"),
@@ -45,9 +46,9 @@ def npm_launcher(destination):
     }
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        for file in ("dofusdb.cjs", "README.md"):
+        for file in ("dofusdk.cjs", "README.md"):
             shutil.copyfile(source / file, folder / file)
-        (folder / "dofusdb.cjs").chmod(0o755)
+        (folder / "dofusdk.cjs").chmod(0o755)
         npm_package(folder, metadata, destination)
 
 
@@ -56,7 +57,8 @@ def npm_binary(destination, binary, target, notices):
     metadata = {
         "name": f"{NAME}-{system}-{cpu}",
         "version": VERSION,
-        "description": f"Native dofusdb binary for {system}/{cpu}",
+        "description": f"Native dofusdk binary for {system}/{cpu}",
+        "repository": {"type": "git", "url": f"git+{PACKAGE['repository']}.git"},
         "license": "MIT",
         "files": ["bin", "LICENSE", "THIRD-PARTY-NOTICES.txt"],
         "os": [system],
@@ -76,7 +78,7 @@ def npm_binary(destination, binary, target, notices):
 
 
 def release_archive(destination, binary, target, notice_file):
-    prefix = f"dofusdb-v{VERSION}-{target}"
+    prefix = f"{NAME}-v{VERSION}-{target}"
     files = [(binary, 0o755), (ROOT / "README.md", 0o644), (ROOT / "LICENSE", 0o644), (notice_file, 0o644)]
     if target.endswith("windows-msvc"):
         path = destination / f"{prefix}.zip"
@@ -119,7 +121,7 @@ def dependency_notices(target):
             dep["pkg"] for dep in nodes[package_id]["deps"]
             if any(kind["kind"] != "dev" for kind in dep["dep_kinds"])
         )
-    parts = ["The following notices accompany the dependencies of dofusdb."]
+    parts = ["The following notices accompany the dependencies of dofusdk."]
     names = re.compile(r"^(licen[cs]e|copying|notice|copyright|unlicense)", re.IGNORECASE)
     for package in sorted(metadata["packages"], key=lambda item: (item["name"], item["version"])):
         if package["source"] is None or package["id"] not in dependencies:
@@ -161,11 +163,11 @@ def main():
         npm_launcher(destination)
         return
     binary = args.binary.resolve(strict=True)
-    executable = "dofusdb.exe" if args.target.endswith("windows-msvc") else "dofusdb"
+    executable = "dofusdk.exe" if args.target.endswith("windows-msvc") else "dofusdk"
     if binary.name != executable:
         parser.error(f"expected a binary named {executable}")
     reported = subprocess.check_output([binary, "--version"], text=True).strip()
-    if reported != f"dofusdb {VERSION}":
+    if reported != f"dofusdk {VERSION}":
         parser.error(f"binary version differs from Cargo.toml: {reported}")
     notices = dependency_notices(args.target)
     with tempfile.TemporaryDirectory() as work:

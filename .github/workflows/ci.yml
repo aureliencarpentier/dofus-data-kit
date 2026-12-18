@@ -26,7 +26,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
@@ -44,8 +44,8 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: |
-          executable=dofusdb
-          if [[ "$RUNNER_OS" == Windows ]]; then executable=dofusdb.exe; fi
+          executable=dofusdk
+          if [[ "$RUNNER_OS" == Windows ]]; then executable=dofusdk.exe; fi
           version="$(target/release/"$executable" --version | cut -d ' ' -f 2)"
           python scripts/distribution.py platform --target "$TARGET" --binary "target/release/$executable"
           python scripts/distribution.py npm-launcher

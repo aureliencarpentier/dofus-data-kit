@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.1.1 — Unreleased
+## 1.0.0 — 2026-12-18
 
+- Added exports for spells, spell ranks and class spell variants.
+- Renamed the project and distribution packages to `dofus-data-kit`. Renamed the CLI command to `dofusdk` and retained the schema 1 generator identifier.
 - Added typed request diagnostics and stable JSON error categories.
 - Replaced the custom configuration parser with Serde-backed TOML.
 - Added explicit coverage replacement and optional strict game-version checks.

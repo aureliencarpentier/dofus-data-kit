@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "dofusdb-fetcher dataset manifest",
+  "title": "dofus-data-kit dataset manifest",
   "type": "object",
   "required": ["schema_version", "generator", "source", "game_version", "fetched_at", "collections"],
   "properties": {
@@ -43,6 +43,9 @@
         "characteristics": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "characteristics.json" }, "endpoint": { "const": "/characteristics" } } }] },
         "effects": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "effects.json" }, "endpoint": { "const": "/effects" } } }] },
         "breeds": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "breeds.json" }, "endpoint": { "const": "/breeds" } } }] },
+        "spells": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "spells.json" }, "endpoint": { "const": "/spells" } } }] },
+        "spell-levels": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "spell-levels.json" }, "endpoint": { "const": "/spell-levels" } } }] },
+        "spell-variants": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "spell-variants.json" }, "endpoint": { "const": "/spell-variants" } } }] },
         "recipes": { "allOf": [{ "$ref": "#/$defs/collection" }, { "properties": { "file": { "const": "recipes.json" }, "endpoint": { "const": "/recipes" } } }] }
       }
     }

@@ -149,7 +149,11 @@ impl Client {
     ) -> Result<Self> {
         let base_url = options.validated_base_url()?;
         let http = HttpClient::builder()
-            .user_agent(concat!("dofusdb-fetcher/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!(
+                env!("CARGO_PKG_NAME"),
+                "/",
+                env!("CARGO_PKG_VERSION")
+            ))
             .timeout(options.timeout)
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())

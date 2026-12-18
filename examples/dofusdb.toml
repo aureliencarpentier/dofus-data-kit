@@ -15,6 +15,9 @@ collections = [
     "characteristics",
     "effects",
     "breeds",
+    "spells",
+    "spell-levels",
+    "spell-variants",
     "recipes",
 ]
 

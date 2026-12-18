@@ -8,8 +8,8 @@ const platform = `${process.platform}-${process.arch}`;
 const supported = new Set(['darwin-arm64', 'darwin-x64', 'win32-x64', 'linux-x64', 'linux-arm64']);
 const args = process.argv.slice(2);
 const json = args.slice(0, args.includes('--') ? args.indexOf('--') : args.length).includes('--json');
-const packageName = `dofusdb-fetcher-${platform}`;
-const executable = process.platform === 'win32' ? 'dofusdb.exe' : 'dofusdb';
+const packageName = `dofus-data-kit-${platform}`;
+const executable = process.platform === 'win32' ? 'dofusdk.exe' : 'dofusdk';
 
 function fail(message) {
   if (json) process.stdout.write(JSON.stringify({ error: message, exit_code: 1 }) + '\n');
@@ -19,14 +19,14 @@ function fail(message) {
 
 function launch() {
   if (!supported.has(platform)) {
-    fail(`No prebuilt dofusdb binary for ${platform}. See the distribution guide.`);
+    fail(`No prebuilt dofusdk binary for ${platform}. See the distribution guide.`);
     return;
   }
   let path;
   try {
     path = require.resolve(`${packageName}/bin/${executable}`);
   } catch {
-    fail(`Missing ${packageName}. Install dofusdb-fetcher with optional dependencies enabled.`);
+    fail(`Missing ${packageName}. Install dofus-data-kit with optional dependencies enabled.`);
     return;
   }
 
@@ -40,7 +40,7 @@ function launch() {
     handlers.set(signal, forward);
     process.on(signal, forward);
   }
-  child.once('error', (error) => fail(`Cannot run dofusdb: ${error.message}`));
+  child.once('error', (error) => fail(`Cannot run dofusdk: ${error.message}`));
   child.once('exit', (code, signal) => {
     for (const [name, handler] of handlers) process.removeListener(name, handler);
     process.exitCode = code ?? (128 + (constants.signals[signal] ?? 1));

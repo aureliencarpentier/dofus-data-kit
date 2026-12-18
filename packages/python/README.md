@@ -1,11 +1,11 @@
-# dofusdb-fetcher for Python
+# dofus-data-kit for Python
 
-Platform wheels install the native `dofusdb` command as an executable script.
+Platform wheels install the native `dofusdk` command as an executable script.
 The wheels require no Python modules at runtime.
 
 ```sh
-uv add --dev dofusdb-fetcher
-uv run dofusdb list
+uv add --dev dofus-data-kit
+uv run dofusdk list
 ```
 
 Data sourced from DofusDB. Use subject to NCPUL-AI 1.0.

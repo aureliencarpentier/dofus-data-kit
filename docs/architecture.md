@@ -1,7 +1,7 @@
 # Architecture
 
-One Cargo package contains the public `dofusdb_fetcher` library and the thin
-`dofusdb` binary. `client` owns the async HTTP session, pagination and events.
+One Cargo package contains the public `dofus_data_kit` library and the thin
+`dofusdk` binary. `client` owns the async HTTP session, pagination and events.
 `collections` owns the registry and filter rules. `export` owns the dataset
 contract, integrity checks, comparison and filesystem transaction. The binary
 handles argument parsing, configuration, progress, exit codes and console signals.

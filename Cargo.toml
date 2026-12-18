@@ -2,12 +2,13 @@
 resolver = "3"
 
 [package]
-name = "dofusdb-fetcher"
-version = "0.1.1"
+name = "dofus-data-kit"
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.89"
 description = "Download, verify and compare lossless DofusDB JSON exports"
-documentation = "https://docs.rs/dofusdb-fetcher/"
+repository = "https://github.com/aureliencarpentier/dofus-data-kit"
+documentation = "https://docs.rs/dofus-data-kit/"
 license = "MIT"
 readme = "README.md"
 keywords = ["dofus", "dofusdb", "cli", "json"]
@@ -15,7 +16,7 @@ categories = ["command-line-utilities", "api-bindings"]
 include = ["src/**", "tests/**", "examples/**", "schemas/**", "docs/**", "reports/api-validation/**", "Cargo.toml", "Cargo.lock", "README*.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md"]
 
 [[bin]]
-name = "dofusdb"
+name = "dofusdk"
 path = "src/main.rs"
 
 [dependencies]

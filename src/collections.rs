@@ -38,6 +38,9 @@ pub const COLLECTIONS: &[Collection] = &[
     collection!("characteristics", "Characteristics", "id"),
     collection!("effects", "Effect definitions", "id"),
     collection!("breeds", "Character classes", "id"),
+    collection!("spells", "Spell definitions", "id"),
+    collection!("spell-levels", "Spell ranks and casting rules", "id"),
+    collection!("spell-variants", "Class spell and variant groups", "id"),
     collection!("recipes", "Crafting recipes", "resultId"),
 ];
 
@@ -46,7 +49,7 @@ pub fn collection(name: &str) -> Result<&'static Collection> {
     COLLECTIONS
         .iter()
         .find(|c| c.name == name)
-        .ok_or_else(|| invalid(format!("unknown collection {name:?}; run 'dofusdb list'")))
+        .ok_or_else(|| invalid(format!("unknown collection {name:?}; run 'dofusdk list'")))
 }
 
 /// Query keys and their literal string values. Repeated values require an array key.

@@ -1,6 +1,6 @@
 # CLI reference
 
-`dofusdb --help` and `dofusdb fetch --help` describe the options available in
+`dofusdk --help` and `dofusdk fetch --help` describe the options available in
 the executable. The software version comes from `--version`; the game version
 comes from `version`.
 

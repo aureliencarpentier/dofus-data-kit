@@ -7,16 +7,17 @@ import zipfile
 
 
 def build_wheel(binary, platform_tag, version, destination, license_path, readme_path, notices):
-    distribution = f"dofusdb_fetcher-{version}"
+    distribution = f"dofus_data_kit-{version}"
     metadata = f"{distribution}.dist-info"
     tag = f"py3-none-{platform_tag}"
     license_file = license_path.read_bytes()
     readme = readme_path.read_text(encoding="utf-8")
     fields = (
         "Metadata-Version: 2.4\n"
-        "Name: dofusdb-fetcher\n"
+        "Name: dofus-data-kit\n"
         f"Version: {version}\n"
         "Summary: Download, verify and compare lossless DofusDB JSON exports\n"
+        "Project-URL: Repository, https://github.com/aureliencarpentier/dofus-data-kit\n"
         "Requires-Python: >=3.8\n"
         "License-Expression: MIT\n"
         "License-File: LICENSE\n"
@@ -29,7 +30,7 @@ def build_wheel(binary, platform_tag, version, destination, license_path, readme
         f"{metadata}/WHEEL": (
             (
                 "Wheel-Version: 1.0\n"
-                "Generator: dofusdb-fetcher\n"
+                "Generator: dofus-data-kit\n"
                 "Root-Is-Purelib: false\n"
                 f"Tag: {tag}\n"
             ).encode(),
